@@ -112,6 +112,29 @@
   .review .vu { margin-top: 0; }
   .card .reviews { display:flex; flex-direction:column; gap: 12px; margin-top: auto; }
   /*-- Claude 04.12.2026 */
+  /*++ Claude 04.12.2026 Добавлено: шапка в стиле пачки вместо большого фото, описание в карточке, кнопка «Фото пачки» и просмотр фото */
+  .pack {
+    position: relative; background: #0f0f0f; padding: 46px 20px 18px;
+    border-bottom: 1px solid var(--line);
+    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px);
+  }
+  .pack .pname { margin:0; font-size: 26px; line-height: 1.02; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; font-stretch: condensed; }
+  .pack .proc { margin-top: 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--chrome); }
+  .pack .score {
+    position:absolute; top: 12px; right: 14px; width: 46px; height: 46px; border-radius: 50%;
+    background: var(--paper); color: #111; font-weight: 900; font-size: 15px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .pack .num { position:absolute; }
+  .desc { margin:0; font-size: 14px; color: #d9d3ca; }
+  .card .desc { display:-webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow:hidden; }
+  .photo-btn { align-self: flex-start; font-size: 12px; padding: 5px 10px; }
+  .dlg.single { grid-template-columns: 1fr; }
+  .dlg.single .body { max-height: none; }
+  .dlg .pack .score { right: 64px; }
+  dialog.lb { max-width: min(700px, 94vw); background: #000; }
+  dialog.lb img { display:block; width:100%; height:auto; max-height: 88vh; object-fit: contain; }
+  /*-- Claude 04.12.2026 */
 
   /* закрытая кассета */
   .card.closed { cursor: default; background: transparent; border-style: dashed; }
@@ -189,6 +212,9 @@
 </div>
 
 <dialog id="dlg"></dialog>
+<!--++ Claude 04.12.2026 Добавлено: окно для фото пачки -->
+<dialog id="lb" class="lb"></dialog>
+<!---- Claude 04.12.2026 -->
 
 <script src="data.js"></script>
 <script>
@@ -227,6 +253,20 @@
     return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
   }
   //-- Claude 04.12.2026
+  //++ Claude 04.12.2026 Добавлено: шапка-пачка, кнопка фото пачки
+  function pack(d) {
+    return `<div class="pack"><span class="num">№${pad(d.n)}</span>
+      ${d.score ? `<span class="score">${esc(d.score)}</span>` : ""}
+      <h2 class="pname">${esc(d.name || "Без названия")}</h2>
+      ${d.process ? `<div class="proc">${esc(d.process)}</div>` : ""}</div>`;
+  }
+  function photoBtn(d) {
+    return d.photo ? `<button class="btn photo-btn" data-photo="${d.n}">📷 Фото пачки</button>` : "";
+  }
+  function originLine(d) {
+    return [d.origin, d.roast].filter(Boolean).map(esc).join(" · ");
+  }
+  //-- Claude 04.12.2026
   function chips(d) {
     return (d.notes || []).length ? `<div class="chips">${d.notes.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : "";
   }
@@ -236,15 +276,22 @@
     //        ${d.mine ? `<p class="mine">${esc(d.mine)}</p>` : ""}
     //        ${vu(d.rating)}
     //-- Claude 04.12.2026
+    //++ Claude 04.12.2026 Изменено: вместо большого фото — шапка-пачка, описание с пакета в карточке, фото по кнопке
+    //    <div class="photo">${d.photo ? `<img loading="lazy" src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
+    //    <div class="body">
+    //      <h2>${esc(d.name || "Без названия")}</h2>
+    //      ${metaLine(d) ? `<div class="meta">${metaLine(d)}</div>` : ""}
     return `<article class="card" tabindex="0" data-n="${d.n}">
-      <div class="photo">${d.photo ? `<img loading="lazy" src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
+      ${pack(d)}
       <div class="body">
-        <h2>${esc(d.name || "Без названия")}</h2>
-        ${metaLine(d) ? `<div class="meta">${metaLine(d)}</div>` : ""}
+        ${originLine(d) ? `<div class="meta">${originLine(d)}</div>` : ""}
         ${chips(d)}
+        ${d.desc ? `<p class="desc">${esc(d.desc)}</p>` : ""}
         ${reviews(d, false)}
+        ${photoBtn(d)}
       </div>
     </article>`;
+    //-- Claude 04.12.2026
   }
   function closedCard(n) {
     return `<article class="card closed">
@@ -281,19 +328,39 @@
     //        ${d.mine ? `<h3>Мои ощущения</h3><p class="mine">${esc(d.mine)}</p>` : ""}
     //        ${vu(d.rating)}
     //-- Claude 04.12.2026
-    dlg.innerHTML = `<button class="btn close" aria-label="Закрыть">✕</button><div class="dlg">
-      <div class="photo">${d.photo ? `<img src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
+    //++ Claude 04.12.2026 Изменено: окно в одну колонку — шапка-пачка вместо фото, фото по кнопке
+    //  <div class="dlg"><div class="photo">${d.photo ? `<img src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
+    //    <div class="body"><h2>${esc(d.name || "Без названия")}</h2>
+    //      <div class="meta">${[metaLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
+    dlg.innerHTML = `<button class="btn close" aria-label="Закрыть">✕</button><div class="dlg single">
+      ${pack(d)}
       <div class="body">
-        <h2>${esc(d.name || "Без названия")}</h2>
-        <div class="meta">${[metaLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
+        <div class="meta">${[originLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
         ${chips(d)}
-        ${d.desc ? `<h3>С пакетика</h3><p>${esc(d.desc)}</p>` : ""}
+        ${d.desc ? `<h3>С пакетика</h3><p class="desc">${esc(d.desc)}</p>` : ""}
         ${(d.mine || d.rating || d.friend || d.friendRating) ? `<h3>Ощущения</h3>${reviews(d, true)}` : ""}
+        ${photoBtn(d)}
       </div></div>`;
+    //-- Claude 04.12.2026
     dlg.querySelector(".close").onclick = () => dlg.close();
     dlg.showModal();
   }
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+  //++ Claude 04.12.2026 Добавлено: просмотр фото пачки по кнопке (из карточки и из окна)
+  const lb = document.getElementById("lb");
+  function showPhoto(n) {
+    const d = byN.get(n); if (!d || !d.photo) return;
+    lb.innerHTML = `<button class="btn close" aria-label="Закрыть">✕</button><img src="${esc(d.photo)}" alt="Фото пачки: ${esc(d.name)}">`;
+    lb.querySelector(".close").onclick = () => lb.close();
+    lb.showModal();
+  }
+  lb.addEventListener("click", e => { if (e.target === lb || e.target.tagName === "IMG") lb.close(); });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-photo]"); if (!b) return;
+    e.stopPropagation(); showPhoto(+b.dataset.photo);
+  }, true);
+  //-- Claude 04.12.2026
 
   document.getElementById("grid").addEventListener("click", e => {
     const c = e.target.closest(".card[data-n]"); if (c) show(+c.dataset.n);
