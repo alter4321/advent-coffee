@@ -103,6 +103,15 @@
   .vu i.on.hot { background: #f0c23a; }
   .vu i.on.max { background: var(--red); }
   .vu b { margin-left: 8px; font-size: 13px; color: var(--chrome); align-self:center; }
+  /*++ Claude 04.12.2026 Добавлено: два блока ощущений (мои и подруги), у подруги свой цвет */
+  :root { --friend: #3fb6a8; }
+  .review { display:flex; flex-direction:column; gap: 6px; }
+  .review .who { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--red); font-weight: 700; }
+  .review.friend .who { color: var(--friend); }
+  .review.friend .mine { border-left-color: var(--friend); }
+  .review .vu { margin-top: 0; }
+  .card .reviews { display:flex; flex-direction:column; gap: 12px; margin-top: auto; }
+  /*-- Claude 04.12.2026 */
 
   /* закрытая кассета */
   .card.closed { cursor: default; background: transparent; border-style: dashed; }
@@ -171,7 +180,12 @@
 
   <main class="grid" id="grid"></main>
 
+  <!--++ Claude 04.12.2026 Изменено: ощущения теперь двоих
   <footer>Описания — с пакетиков, ощущения — мои. ☕</footer>
+  -->
+  <footer>Описания — с пакетиков, ощущения — наши. ☕</footer>
+  <!---- Claude 04.12.2026 -->
+
 </div>
 
 <dialog id="dlg"></dialog>
@@ -199,19 +213,36 @@
   function metaLine(d) {
     return [d.origin, d.process, d.roast].filter(Boolean).map(esc).join(" · ");
   }
+  //++ Claude 04.12.2026 Добавлено: блоки ощущений — мой и подруги, общая оценка для сортировки
+  const PEOPLE = Object.assign({ me: "Я", friend: "Подруга" }, window.PEOPLE || {});
+  function reviews(d, full) {
+    const one = (cls, who, text, r) => (text || r) ? `<div class="review ${cls}">
+        <span class="who">${esc(who)}</span>
+        ${text ? `<p class="mine">${esc(text)}</p>` : ""}${vu(r)}</div>` : "";
+    const html = one("me", PEOPLE.me, d.mine, d.rating) + one("friend", PEOPLE.friend, d.friend, d.friendRating);
+    return html ? (full ? html : `<div class="reviews">${html}</div>`) : "";
+  }
+  function score(d) {
+    const r = [d.rating, d.friendRating].filter(x => x > 0);
+    return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
+  }
+  //-- Claude 04.12.2026
   function chips(d) {
     return (d.notes || []).length ? `<div class="chips">${d.notes.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : "";
   }
 
   function openCard(d) {
+    //++ Claude 04.12.2026 Изменено: в карточке вместо одного блока ощущений — ${reviews(d, false)} (мои + подруги)
+    //        ${d.mine ? `<p class="mine">${esc(d.mine)}</p>` : ""}
+    //        ${vu(d.rating)}
+    //-- Claude 04.12.2026
     return `<article class="card" tabindex="0" data-n="${d.n}">
       <div class="photo">${d.photo ? `<img loading="lazy" src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
       <div class="body">
         <h2>${esc(d.name || "Без названия")}</h2>
         ${metaLine(d) ? `<div class="meta">${metaLine(d)}</div>` : ""}
         ${chips(d)}
-        ${d.mine ? `<p class="mine">${esc(d.mine)}</p>` : ""}
-        ${vu(d.rating)}
+        ${reviews(d, false)}
       </div>
     </article>`;
   }
@@ -226,7 +257,10 @@
     let items = [];
     for (let n = 1; n <= TOTAL; n++) items.push(byN.get(n) || { n, closed: true });
     if (hideClosed) items = items.filter(x => !x.closed);
-    if (sort === "rating") items.sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.n - b.n);
+    //++ Claude 04.12.2026 Изменено: сортировка по средней оценке (моя + подруги)
+    //if (sort === "rating") items.sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.n - b.n);
+    if (sort === "rating") items.sort((a, b) => score(b) - score(a) || a.n - b.n);
+    //-- Claude 04.12.2026
     const grid = document.getElementById("grid");
     grid.innerHTML = items.length ? items.map(x => x.closed ? closedCard(x.n) : openCard(x)).join("")
                                   : `<div class="empty">Пока ни одного дрипа — завтра откроем первый.</div>`;
@@ -243,6 +277,10 @@
   const dlg = document.getElementById("dlg");
   function show(n) {
     const d = byN.get(n); if (!d) return;
+    //++ Claude 04.12.2026 Изменено: в окне дрипа вместо «Мои ощущения» — общий блок «Ощущения» (мои + подруги)
+    //        ${d.mine ? `<h3>Мои ощущения</h3><p class="mine">${esc(d.mine)}</p>` : ""}
+    //        ${vu(d.rating)}
+    //-- Claude 04.12.2026
     dlg.innerHTML = `<button class="btn close" aria-label="Закрыть">✕</button><div class="dlg">
       <div class="photo">${d.photo ? `<img src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
       <div class="body">
@@ -250,8 +288,7 @@
         <div class="meta">${[metaLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
         ${chips(d)}
         ${d.desc ? `<h3>С пакетика</h3><p>${esc(d.desc)}</p>` : ""}
-        ${d.mine ? `<h3>Мои ощущения</h3><p class="mine">${esc(d.mine)}</p>` : ""}
-        ${vu(d.rating)}
+        ${(d.mine || d.rating || d.friend || d.friendRating) ? `<h3>Ощущения</h3>${reviews(d, true)}` : ""}
       </div></div>`;
     dlg.querySelector(".close").onclick = () => dlg.close();
     dlg.showModal();
