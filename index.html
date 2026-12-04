@@ -132,6 +132,23 @@
   .dlg.single { grid-template-columns: 1fr; }
   .dlg.single .body { max-height: none; }
   .dlg .pack .score { right: 64px; }
+  /*++ Claude 05.12.2026 Добавлено: спойлер как в Telegram — карточка с отзывом только одного из двоих замазана до клика */
+  .card.spoiler { position: relative; }
+  .card.spoiler > :not(.spoiler-cover) { filter: blur(14px); user-select: none; pointer-events: none; }
+  .spoiler-cover {
+    position: absolute; inset: 0; z-index: 2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap: 8px;
+    text-align:center; padding: 20px; color: var(--paper);
+    background:
+      radial-gradient(circle, rgba(255,255,255,.55) 0 1px, transparent 1.5px) 0 0 / 9px 9px,
+      radial-gradient(circle, rgba(255,255,255,.35) 0 1px, transparent 1.5px) 4px 5px / 13px 13px,
+      rgba(20,20,20,.55);
+    animation: dust 3s linear infinite;
+  }
+  .spoiler-cover b { font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; background: rgba(0,0,0,.65); padding: 6px 12px; border-radius: 6px; }
+  .spoiler-cover span { font-size: 13px; background: rgba(0,0,0,.65); padding: 4px 10px; border-radius: 6px; }
+  @keyframes dust { to { background-position: 18px 9px, -9px 31px, 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .spoiler-cover { animation: none; } }
+  /*-- Claude 05.12.2026 */
   dialog.lb { max-width: min(700px, 94vw); background: #000; }
   dialog.lb img { display:block; width:100%; height:auto; max-height: 88vh; object-fit: contain; }
   /*-- Claude 04.12.2026 */
@@ -281,7 +298,11 @@
     //    <div class="body">
     //      <h2>${esc(d.name || "Без названия")}</h2>
     //      ${metaLine(d) ? `<div class="meta">${metaLine(d)}</div>` : ""}
-    return `<article class="card" tabindex="0" data-n="${d.n}">
+    //++ Claude 05.12.2026 Изменено: карточка с отзывом только одного из двоих — под спойлером
+    //return `<article class="card" tabindex="0" data-n="${d.n}">
+    const spoil = isSpoiler(d);
+    return `<article class="card${spoil ? " spoiler" : ""}" tabindex="0" data-n="${d.n}">
+      ${spoil ? `<div class="spoiler-cover"><b>🤫 Спойлер</b><span>${esc(spoilerWho(d))} ещё не пробовал${spoilerWho(d) === PEOPLE.friend ? "а" : ""} · нажми, чтобы открыть</span></div>` : ""}
       ${pack(d)}
       <div class="body">
         ${originLine(d) ? `<div class="meta">${originLine(d)}</div>` : ""}
@@ -291,8 +312,21 @@
         ${photoBtn(d)}
       </div>
     </article>`;
+    //-- Claude 05.12.2026
     //-- Claude 04.12.2026
   }
+  //++ Claude 05.12.2026 Добавлено: спойлер — отзыв есть только у одного из двоих; открытые в этой вкладке помним до перезагрузки
+  const revealed = new Set();
+  const hasMine = d => Boolean(d.mine || d.rating);
+  const hasFriend = d => Boolean(d.friend || d.friendRating);
+  function isSpoiler(d) { return hasMine(d) !== hasFriend(d) && !revealed.has(d.n); }
+  function spoilerWho(d) { return hasMine(d) ? PEOPLE.friend : PEOPLE.me; }
+  function reveal(card) {
+    revealed.add(+card.dataset.n);
+    card.classList.remove("spoiler");
+    card.querySelector(".spoiler-cover")?.remove();
+  }
+  //-- Claude 05.12.2026
   function closedCard(n) {
     return `<article class="card closed">
       <div class="cassette"><div class="label">№${pad(n)}</div><div class="reels"><span></span><span></span></div></div>
@@ -358,16 +392,28 @@
   lb.addEventListener("click", e => { if (e.target === lb || e.target.tagName === "IMG") lb.close(); });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-photo]"); if (!b) return;
+    //++ Claude 05.12.2026 Добавлено: под спойлером кнопка фото не срабатывает
+    if (b.closest(".card.spoiler")) return;
+    //-- Claude 05.12.2026
     e.stopPropagation(); showPhoto(+b.dataset.photo);
   }, true);
   //-- Claude 04.12.2026
 
+  //++ Claude 05.12.2026 Изменено: первый клик по карточке под спойлером только снимает спойлер, окно — со второго
+  //document.getElementById("grid").addEventListener("click", e => {
+  //  const c = e.target.closest(".card[data-n]"); if (c) show(+c.dataset.n);
+  //});
+  //document.getElementById("grid").addEventListener("keydown", e => {
+  //  const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(+c.dataset.n); }
+  //});
+  const openOrReveal = c => c.classList.contains("spoiler") ? reveal(c) : show(+c.dataset.n);
   document.getElementById("grid").addEventListener("click", e => {
-    const c = e.target.closest(".card[data-n]"); if (c) show(+c.dataset.n);
+    const c = e.target.closest(".card[data-n]"); if (c) openOrReveal(c);
   });
   document.getElementById("grid").addEventListener("keydown", e => {
-    const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(+c.dataset.n); }
+    const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openOrReveal(c); }
   });
+  //-- Claude 05.12.2026
   document.getElementById("toolbar").addEventListener("click", e => {
     const b = e.target.closest(".btn"); if (!b) return;
     if (b.dataset.sort) {
