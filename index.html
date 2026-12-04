@@ -136,6 +136,16 @@
     display:flex; align-items:center; justify-content:center;
   }
   .pack .num { position:absolute; }
+  /*++ Claude 05.12.2026 Добавлено: средняя оценка в шапке карточки */
+  .pack-row { display:flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .pack-row .proc { margin-top: 8px; }
+  .avg {
+    display:flex; align-items: baseline; gap: 6px; flex-shrink: 0;
+    font-size: 22px; font-weight: 900; line-height: 1; color: var(--c);
+    border: 2px solid var(--c); border-radius: 8px; padding: 4px 9px 5px;
+  }
+  .avg small { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome); }
+  /*-- Claude 05.12.2026 */
   .desc { margin:0; font-size: 14px; color: #d9d3ca; }
   .card .desc { display:-webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow:hidden; }
   .photo-btn { align-self: flex-start; font-size: 12px; padding: 5px 10px; }
@@ -269,15 +279,31 @@
 
   let sort = "n", hideClosed = false;
 
+  //++ Claude 05.12.2026 Изменено: дробная оценка заполняет деление частично (снизу вверх), число — с запятой
+  //function vu(r) {
+  //  if (!r) return "";
+  //  let bars = "";
+  //  for (let i = 1; i <= 10; i++) {
+  //    const cls = i <= r ? "on" + (i >= 9 ? " max" : i >= 7 ? " hot" : "") : "";
+  //    bars += `<i class="${cls}" style="height:${6 + i * 1.6}px"></i>`;
+  //  }
+  //  return `<div class="vu" title="Оценка ${r} из 10">${bars}<b>${r}/10</b></div>`;
+  //}
+  const fmtNum = x => String(Math.round(x * 100) / 100).replace(".", ",");
+  const barColor = i => i >= 9 ? "var(--red)" : i >= 7 ? "#f0c23a" : "#6fcf5b";
   function vu(r) {
     if (!r) return "";
     let bars = "";
     for (let i = 1; i <= 10; i++) {
-      const cls = i <= r ? "on" + (i >= 9 ? " max" : i >= 7 ? " hot" : "") : "";
-      bars += `<i class="${cls}" style="height:${6 + i * 1.6}px"></i>`;
+      const fill = Math.max(0, Math.min(1, r - (i - 1)));
+      const cls = fill >= 1 ? "on" + (i >= 9 ? " max" : i >= 7 ? " hot" : "") : "";
+      const part = fill > 0 && fill < 1
+        ? `;background:linear-gradient(to top, ${barColor(i)} ${fill * 100}%, #333 ${fill * 100}%)` : "";
+      bars += `<i class="${cls}" style="height:${6 + i * 1.6}px${part}"></i>`;
     }
-    return `<div class="vu" title="Оценка ${r} из 10">${bars}<b>${r}/10</b></div>`;
+    return `<div class="vu" title="Оценка ${fmtNum(r)} из 10">${bars}<b>${fmtNum(r)}/10</b></div>`;
   }
+  //-- Claude 05.12.2026
   function metaLine(d) {
     return [d.origin, d.process, d.roast].filter(Boolean).map(esc).join(" · ");
   }
@@ -296,12 +322,25 @@
   }
   //-- Claude 04.12.2026
   //++ Claude 04.12.2026 Добавлено: шапка-пачка, кнопка фото пачки
+  //++ Claude 05.12.2026 Изменено: в шапке справа от обработки — средняя оценка (только когда оценили оба, иначе спойлер)
+  //function pack(d) {
+  //  return `<div class="pack"><span class="num">№${pad(d.n)}</span>
+  //    ${d.score ? `<span class="score">${esc(d.score)}</span>` : ""}
+  //    <h2 class="pname">${esc(d.name || "Без названия")}</h2>
+  //    ${d.process ? `<div class="proc">${esc(d.process)}</div>` : ""}</div>`;
+  //}
+  function avgBadge(d) {
+    if (!(d.rating > 0 && d.friendRating > 0)) return "";
+    const a = (d.rating + d.friendRating) / 2;
+    return `<span class="avg" title="Средняя: ${esc(PEOPLE.me)} ${fmtNum(d.rating)} · ${esc(PEOPLE.friend)} ${fmtNum(d.friendRating)}" style="--c:${barColor(Math.ceil(a))}"><small>средняя</small>${fmtNum(a)}</span>`;
+  }
   function pack(d) {
     return `<div class="pack"><span class="num">№${pad(d.n)}</span>
       ${d.score ? `<span class="score">${esc(d.score)}</span>` : ""}
       <h2 class="pname">${esc(d.name || "Без названия")}</h2>
-      ${d.process ? `<div class="proc">${esc(d.process)}</div>` : ""}</div>`;
+      <div class="pack-row">${d.process ? `<div class="proc">${esc(d.process)}</div>` : "<span></span>"}${avgBadge(d)}</div></div>`;
   }
+  //-- Claude 05.12.2026
   function photoBtn(d) {
     return d.photo ? `<button class="btn photo-btn" data-photo="${d.n}">📷 Фото пачки</button>` : "";
   }
