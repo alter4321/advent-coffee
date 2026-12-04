@@ -16,7 +16,10 @@
 // photo    — путь к фото, например "photos/01.jpg"
 
 //++ Claude 04.12.2026 Добавлено: подписи к двум блокам ощущений
-window.PEOPLE = { me: "Я", friend: "Подруга" };
+//++ Claude 04.12.2026 Изменено: вместо «Я / Подруга» — имена
+//window.PEOPLE = { me: "Я", friend: "Подруга" };
+window.PEOPLE = { me: "Никита", friend: "Катя" };
+//-- Claude 04.12.2026
 //-- Claude 04.12.2026
 
 window.DRIPS = [
