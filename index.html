@@ -54,6 +54,16 @@
   .ticks span:last-child { border-right: 0; }
   .ticks span.on { background: rgba(216,38,43,.18); color: var(--red-dark); font-weight:700; }
   .needle { position:absolute; top:0; bottom:0; width:3px; background: var(--red); left:0; transition: left .6s ease; box-shadow: 0 0 6px var(--red); }
+  /*++ Claude 05.12.2026 Добавлено: две стрелки — Никита сверху (красная), Катя снизу (бирюзовая), легенда с числом попробованных */
+  .needle.me { bottom: 50%; }
+  .needle.friend { top: 50%; background: var(--friend); box-shadow: 0 0 6px var(--friend); }
+  .needle[hidden] { display: none; }
+  .legend { display:flex; gap: 14px; }
+  .legend i { display:inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .legend .me i { background: var(--red); }
+  .legend .friend i { background: var(--friend); }
+  .legend b { color: var(--paper); font-weight: 700; }
+  /*-- Claude 05.12.2026 */
   .deck-title {
     margin: 22px 0 0; display:flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;
   }
@@ -200,8 +210,13 @@
     <div class="deck-top">
       <div class="brand">TASTY<br>COFFEE</div>
       <div>
+        <!--++ Claude 05.12.2026 Изменено: вторая стрелка для Кати и легенда
         <div class="tuner-label"><span>Дрип</span><span>Новогодний режим</span></div>
         <div class="tuner"><div class="ticks" id="ticks"></div><div class="needle" id="needle"></div></div>
+        -->
+        <div class="tuner-label"><span class="legend" id="legend"></span><span>Новогодний режим</span></div>
+        <div class="tuner"><div class="ticks" id="ticks"></div><div class="needle me" id="needle"></div><div class="needle friend" id="needle2"></div></div>
+        <!---- Claude 05.12.2026 -->
       </div>
     </div>
     <div class="deck-title">
@@ -351,7 +366,20 @@
     const ticks = document.getElementById("ticks");
     ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<span class="${byN.has(i + 1) ? "on" : ""}">${i + 1}</span>`).join("");
     const last = Math.max(0, ...drips.map(d => d.n));
-    document.getElementById("needle").style.left = last ? `calc(${(last - 0.5) / TOTAL * 100}% - 1px)` : "0";
+    //++ Claude 05.12.2026 Изменено: стрелки по последнему дрипу, который попробовал каждый (Никита / Катя)
+    //document.getElementById("needle").style.left = last ? `calc(${(last - 0.5) / TOTAL * 100}% - 1px)` : "0";
+    const place = (id, list) => {
+      const el = document.getElementById(id), m = Math.max(0, ...list.map(d => d.n));
+      el.hidden = !m;
+      el.style.left = m ? `calc(${(m - 0.5) / TOTAL * 100}% - 1px)` : "0";
+      el.title = m ? `До №${m}` : "";
+    };
+    const mineList = drips.filter(hasMine), friendList = drips.filter(hasFriend);
+    place("needle", mineList);
+    place("needle2", friendList);
+    document.getElementById("legend").innerHTML =
+      `<span class="me"><i></i>${esc(PEOPLE.me)} <b>${mineList.length}</b></span><span class="friend"><i></i>${esc(PEOPLE.friend)} <b>${friendList.length}</b></span>`;
+    //-- Claude 05.12.2026
     document.getElementById("count").textContent = `${drips.length}/${TOTAL}`;
   }
 
