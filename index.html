@@ -137,7 +137,13 @@
   }
   .pack .num { position:absolute; }
   /*++ Claude 05.12.2026 Добавлено: средняя оценка в шапке карточки */
+  /*++ Claude 05.12.2026 Изменено: шапки одной высоты (название всегда в две строки, как на пачке), название не залезает под кружок 85+
   .pack-row { display:flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  */
+  .pack { display:flex; flex-direction: column; min-height: 168px; }
+  .pack .pname { padding-right: 52px; }
+  .pack-row { display:flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: auto; padding-top: 6px; }
+  /*-- Claude 05.12.2026 */
   .pack-row .proc { margin-top: 8px; }
   .avg {
     display:flex; align-items: baseline; gap: 6px; flex-shrink: 0;
@@ -329,6 +335,12 @@
   //    <h2 class="pname">${esc(d.name || "Без названия")}</h2>
   //    ${d.process ? `<div class="proc">${esc(d.process)}</div>` : ""}</div>`;
   //}
+  //++ Claude 05.12.2026 Добавлено: название как на пачке — страна первой строкой, лот второй
+  function packName(name) {
+    const s = String(name || "Без названия").trim(), i = s.indexOf(" ");
+    return i > 0 ? `${esc(s.slice(0, i))}<br>${esc(s.slice(i + 1))}` : esc(s);
+  }
+  //-- Claude 05.12.2026
   function avgBadge(d) {
     if (!(d.rating > 0 && d.friendRating > 0)) return "";
     const a = (d.rating + d.friendRating) / 2;
@@ -337,7 +349,7 @@
   function pack(d) {
     return `<div class="pack"><span class="num">№${pad(d.n)}</span>
       ${d.score ? `<span class="score">${esc(d.score)}</span>` : ""}
-      <h2 class="pname">${esc(d.name || "Без названия")}</h2>
+      <h2 class="pname">${packName(d.name)}</h2>
       <div class="pack-row">${d.process ? `<div class="proc">${esc(d.process)}</div>` : "<span></span>"}${avgBadge(d)}</div></div>`;
   }
   //-- Claude 05.12.2026
