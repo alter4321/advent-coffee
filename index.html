@@ -143,8 +143,18 @@
   .dlg.single .body { max-height: none; }
   .dlg .pack .score { right: 64px; }
   /*++ Claude 05.12.2026 Добавлено: спойлер как в Telegram — карточка с отзывом только одного из двоих замазана до клика */
+  /*++ Claude 05.12.2026 Изменено: спойлер раздельный — сорт и отзыв замазаны отдельными зонами
   .card.spoiler { position: relative; }
   .card.spoiler > :not(.spoiler-cover) { filter: blur(14px); user-select: none; pointer-events: none; }
+  */
+  .zone { position: relative; }
+  .zone.rev { margin-top: auto; }
+  .zone .body { height: 100%; }
+  .zone.info .body { padding-bottom: 10px; }
+  .zone.rev .body { padding-top: 6px; }
+  .zone.hidden > :not(.spoiler-cover) { filter: blur(14px); user-select: none; pointer-events: none; }
+  .zone.rev.hidden { min-height: 110px; }
+  /*-- Claude 05.12.2026 */
   .spoiler-cover {
     position: absolute; inset: 0; z-index: 2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap: 8px;
     text-align:center; padding: 20px; color: var(--paper);
@@ -315,17 +325,33 @@
     //      ${metaLine(d) ? `<div class="meta">${metaLine(d)}</div>` : ""}
     //++ Claude 05.12.2026 Изменено: карточка с отзывом только одного из двоих — под спойлером
     //return `<article class="card" tabindex="0" data-n="${d.n}">
-    const spoil = isSpoiler(d);
-    return `<article class="card${spoil ? " spoiler" : ""}" tabindex="0" data-n="${d.n}">
-      ${spoil ? `<div class="spoiler-cover"><b>🤫 Спойлер</b><span>${esc(spoilerWho(d))} ещё не пробовал${spoilerWho(d) === PEOPLE.friend ? "а" : ""} · нажми, чтобы открыть</span></div>` : ""}
-      ${pack(d)}
-      <div class="body">
-        ${originLine(d) ? `<div class="meta">${originLine(d)}</div>` : ""}
-        ${chips(d)}
-        ${d.desc ? `<p class="desc">${esc(d.desc)}</p>` : ""}
-        ${reviews(d, false)}
-        ${photoBtn(d)}
+    //-- Claude 05.12.2026
+    //++ Claude 05.12.2026 Изменено: раздельный спойлер — зона «сорт» и зона «отзыв», у каждой своя замазка
+    //const spoil = isSpoiler(d);
+    //return `<article class="card${spoil ? " spoiler" : ""}" tabindex="0" data-n="${d.n}">
+    //  ${spoil ? `<div class="spoiler-cover"><b>🤫 Спойлер</b><span>${esc(spoilerWho(d))} ещё не пробовал${spoilerWho(d) === PEOPLE.friend ? "а" : ""} · нажми, чтобы открыть</span></div>` : ""}
+    //  ${pack(d)}
+    //  <div class="body"> …meta, chips, desc, reviews, photoBtn… </div>
+    //</article>`;
+    const who = spoilerWho(d), wait = `${esc(who)} ещё не пробовал${who === PEOPLE.friend ? "а" : ""}`;
+    const infoHidden = isHidden(d, "info"), revHidden = isHidden(d, "rev");
+    const cover = (zone, title) => `<div class="spoiler-cover" data-reveal="${zone}"><b>🤫 ${title}</b><span>${wait} · нажми, чтобы открыть</span></div>`;
+    const rev = reviews(d, false);
+    return `<article class="card" tabindex="0" data-n="${d.n}">
+      <div class="zone info${infoHidden ? " hidden" : ""}">
+        ${infoHidden ? cover("info", "Что за сорт") : ""}
+        ${pack(d)}
+        <div class="body">
+          ${originLine(d) ? `<div class="meta">${originLine(d)}</div>` : ""}
+          ${chips(d)}
+          ${d.desc ? `<p class="desc">${esc(d.desc)}</p>` : ""}
+          ${photoBtn(d)}
+        </div>
       </div>
+      ${rev ? `<div class="zone rev${revHidden ? " hidden" : ""}">
+        ${revHidden ? cover("rev", `Отзыв: ${esc(hasMine(d) ? PEOPLE.me : PEOPLE.friend)}`) : ""}
+        <div class="body">${rev}</div>
+      </div>` : ""}
     </article>`;
     //-- Claude 05.12.2026
     //-- Claude 04.12.2026
@@ -334,13 +360,23 @@
   const revealed = new Set();
   const hasMine = d => Boolean(d.mine || d.rating);
   const hasFriend = d => Boolean(d.friend || d.friendRating);
-  function isSpoiler(d) { return hasMine(d) !== hasFriend(d) && !revealed.has(d.n); }
-  function spoilerWho(d) { return hasMine(d) ? PEOPLE.friend : PEOPLE.me; }
-  function reveal(card) {
-    revealed.add(+card.dataset.n);
-    card.classList.remove("spoiler");
-    card.querySelector(".spoiler-cover")?.remove();
+  //++ Claude 05.12.2026 Изменено: открываем зоны по отдельности — ключ «номер:зона»
+  //function isSpoiler(d) { return hasMine(d) !== hasFriend(d) && !revealed.has(d.n); }
+  //function reveal(card) {
+  //  revealed.add(+card.dataset.n);
+  //  card.classList.remove("spoiler");
+  //  card.querySelector(".spoiler-cover")?.remove();
+  //}
+  function isSpoiler(d) { return hasMine(d) !== hasFriend(d); }
+  function isHidden(d, zone) { return isSpoiler(d) && !revealed.has(d.n + ":" + zone); }
+  function reveal(cover) {
+    const card = cover.closest(".card[data-n]"), zone = cover.closest(".zone");
+    revealed.add(card.dataset.n + ":" + cover.dataset.reveal);
+    zone.classList.remove("hidden");
+    cover.remove();
   }
+  //-- Claude 05.12.2026
+  function spoilerWho(d) { return hasMine(d) ? PEOPLE.friend : PEOPLE.me; }
   //-- Claude 05.12.2026
   function closedCard(n) {
     return `<article class="card closed">
@@ -421,7 +457,10 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-photo]"); if (!b) return;
     //++ Claude 05.12.2026 Добавлено: под спойлером кнопка фото не срабатывает
-    if (b.closest(".card.spoiler")) return;
+    //++ Claude 05.12.2026 Изменено: проверяем замазанную зону, а не всю карточку
+    //if (b.closest(".card.spoiler")) return;
+    if (b.closest(".zone.hidden")) return;
+    //-- Claude 05.12.2026
     //-- Claude 05.12.2026
     e.stopPropagation(); showPhoto(+b.dataset.photo);
   }, true);
@@ -434,13 +473,22 @@
   //document.getElementById("grid").addEventListener("keydown", e => {
   //  const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(+c.dataset.n); }
   //});
-  const openOrReveal = c => c.classList.contains("spoiler") ? reveal(c) : show(+c.dataset.n);
+  //++ Claude 05.12.2026 Изменено: клик по замазке открывает только её зону; окно — только когда в карточке ничего не замазано
+  //const openOrReveal = c => c.classList.contains("spoiler") ? reveal(c) : show(+c.dataset.n);
+  const openOrReveal = (c, target, byKey) => {
+    const cover = target.closest("[data-reveal]");
+    if (cover) return reveal(cover);
+    const next = c.querySelector("[data-reveal]");
+    if (next) return byKey ? reveal(next) : undefined; // мышью по открытой части — вторую не трогаем
+    show(+c.dataset.n);
+  };
   document.getElementById("grid").addEventListener("click", e => {
-    const c = e.target.closest(".card[data-n]"); if (c) openOrReveal(c);
+    const c = e.target.closest(".card[data-n]"); if (c) openOrReveal(c, e.target, false);
   });
   document.getElementById("grid").addEventListener("keydown", e => {
-    const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openOrReveal(c); }
+    const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openOrReveal(c, e.target, true); }
   });
+  //-- Claude 05.12.2026
   //-- Claude 05.12.2026
   document.getElementById("toolbar").addEventListener("click", e => {
     const b = e.target.closest(".btn"); if (!b) return;
