@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Музыкальный адвент-календарь — 18 дрипов</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+<style>
+  :root {
+    --red: #d8262b;
+    --red-dark: #9e1418;
+    --ink: #141414;
+    --panel: #1d1d1d;
+    --line: #2e2e2e;
+    --paper: #f3ede4;
+    --muted: #9a958e;
+    --chrome: #cfcac3;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0; color: var(--paper);
+    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background:
+      radial-gradient(1200px 500px at 50% -200px, rgba(216,38,43,.25), transparent 70%),
+      var(--ink);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* ---------- шапка-магнитола ---------- */
+  header.deck {
+    margin: 28px 0 36px;
+    background: linear-gradient(180deg, var(--red) 0%, var(--red-dark) 100%);
+    border-radius: 18px; padding: 22px 24px 26px;
+    box-shadow: 0 30px 60px -20px rgba(216,38,43,.45), inset 0 1px 0 rgba(255,255,255,.25);
+    position: relative;
+  }
+  .deck-top {
+    display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center;
+    background: var(--ink); border-radius: 10px; padding: 18px 22px;
+  }
+  .brand {
+    border: 2px solid var(--paper); border-radius: 8px; padding: 6px 10px;
+    font-weight: 800; letter-spacing: .08em; line-height: 1.05; text-align: center; font-size: 13px;
+  }
+  .tuner-label { display:flex; justify-content:space-between; font-size: 11px; color: var(--muted); letter-spacing:.06em; text-transform: uppercase; }
+  .tuner {
+    position: relative; height: 34px; margin-top: 6px;
+    background: var(--paper); border-radius: 4px; overflow: hidden;
+  }
+  .ticks { position:absolute; inset:0; display:grid; grid-template-columns: repeat(18, 1fr); }
+  .ticks span { border-right: 1px solid rgba(0,0,0,.25); font-size: 10px; color:#333; text-align:center; padding-top: 2px; }
+  .ticks span:last-child { border-right: 0; }
+  .ticks span.on { background: rgba(216,38,43,.18); color: var(--red-dark); font-weight:700; }
+  .needle { position:absolute; top:0; bottom:0; width:3px; background: var(--red); left:0; transition: left .6s ease; box-shadow: 0 0 6px var(--red); }
+  .deck-title {
+    margin: 22px 0 0; display:flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;
+  }
+  h1 { margin:0; font-size: clamp(26px, 4.4vw, 44px); line-height: 1.05; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; }
+  h1 small { display:block; font-size: .42em; font-weight: 600; letter-spacing: .14em; opacity: .85; margin-bottom: 6px; }
+  .counter { text-align: right; }
+  .counter b { font-size: 40px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .counter span { display:block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  .hero-photo { margin-top: 20px; border-radius: 10px; overflow: hidden; aspect-ratio: 16/7; background: #000; }
+  .hero-photo img { width:100%; height:100%; object-fit: cover; display:block; }
+
+  .toolbar { display:flex; flex-wrap:wrap; gap: 8px; margin: 0 0 22px; align-items:center; }
+  .toolbar .lbl { font-size: 12px; color: var(--muted); letter-spacing:.1em; text-transform: uppercase; margin-right: 6px; }
+  .btn {
+    appearance:none; border: 1px solid var(--line); background: var(--panel); color: var(--paper);
+    border-radius: 6px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.35);
+  }
+  .btn[aria-pressed="true"] { background: var(--red); border-color: var(--red); box-shadow: inset 0 3px 0 rgba(0,0,0,.25); }
+
+  /* ---------- сетка кассет ---------- */
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    display:flex; flex-direction: column; cursor: pointer; transition: transform .15s ease, border-color .15s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #444; }
+  .card:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .photo { aspect-ratio: 4/3; background: #0d0d0d; position: relative; }
+  .photo img { width:100%; height:100%; object-fit: cover; display:block; }
+  .num {
+    position:absolute; top: 12px; left: 12px; background: var(--red); color: #fff;
+    font-weight: 900; font-size: 15px; padding: 3px 9px; border-radius: 5px; letter-spacing: .04em;
+  }
+  .body { padding: 16px 18px 18px; display:flex; flex-direction:column; gap: 10px; flex:1; }
+  .card h2 { margin:0; font-size: 19px; line-height:1.2; }
+  .meta { font-size: 13px; color: var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #2a2a2a; color: var(--chrome); }
+  .mine {
+    margin:0; font-size: 14.5px; border-left: 3px solid var(--red); padding-left: 10px;
+    display:-webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow:hidden;
+  }
+  .vu { display:flex; align-items: flex-end; gap: 3px; height: 22px; margin-top: auto; }
+  .vu i { width: 9px; border-radius: 2px; background: #333; }
+  .vu i.on { background: #6fcf5b; }
+  .vu i.on.hot { background: #f0c23a; }
+  .vu i.on.max { background: var(--red); }
+  .vu b { margin-left: 8px; font-size: 13px; color: var(--chrome); align-self:center; }
+
+  /* закрытая кассета */
+  .card.closed { cursor: default; background: transparent; border-style: dashed; }
+  .card.closed:hover { transform:none; }
+  .cassette {
+    margin: 22px; aspect-ratio: 16/10; border-radius: 10px; background: #222; position: relative;
+    border: 1px solid #333; display:flex; flex-direction:column; justify-content:center; align-items:center; gap: 10px;
+  }
+  .cassette .label {
+    position:absolute; top: 10%; left: 7%; right: 7%; height: 22%; background: var(--red); border-radius: 4px;
+    display:flex; align-items:center; justify-content:center; font-weight: 900; color:#fff; letter-spacing:.1em; font-size: 14px;
+  }
+  .reels { display:flex; gap: 46px; margin-top: 18%; }
+  .reels span { width: 38px; height: 38px; border-radius:50%; border: 6px solid #3a3a3a; background: #111; }
+  .closed .meta { text-align:center; padding: 0 0 18px; }
+
+  /* ---------- модалка ---------- */
+  dialog {
+    border: 0; padding: 0; border-radius: 16px; max-width: min(900px, 94vw); width: 100%;
+    background: var(--panel); color: var(--paper); box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(3px); }
+  .dlg { display:grid; grid-template-columns: 1fr 1fr; }
+  .dlg .photo { aspect-ratio: auto; min-height: 100%; }
+  .dlg .photo img { object-fit: contain; background:#0d0d0d; }
+  .dlg .body { padding: 24px 26px; gap: 14px; max-height: 88vh; overflow:auto; }
+  .dlg h2 { font-size: 24px; }
+  .dlg h3 { margin: 6px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .dlg p { margin: 0; }
+  .dlg .mine { -webkit-line-clamp: unset; display:block; font-size: 15.5px; }
+  .close { position:absolute; top: 10px; right: 12px; z-index:2; }
+  @media (max-width: 720px) {
+    .dlg { grid-template-columns: 1fr; }
+    .dlg .photo { aspect-ratio: 4/3; }
+    .deck-top { grid-template-columns: 1fr; }
+    .brand { justify-self: start; }
+    .ticks span { font-size: 0; }
+  }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align:center; }
+  .empty { color: var(--muted); padding: 30px 0; text-align:center; grid-column: 1/-1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="deck">
+    <div class="deck-top">
+      <div class="brand">TASTY<br>COFFEE</div>
+      <div>
+        <div class="tuner-label"><span>Дрип</span><span>Новогодний режим</span></div>
+        <div class="tuner"><div class="ticks" id="ticks"></div><div class="needle" id="needle"></div></div>
+      </div>
+    </div>
+    <div class="deck-title">
+      <h1><small>Стерео · 18 дрип-пакетов</small>Музыкальный<br>адвент-календарь</h1>
+      <div class="counter"><b id="count">0/18</b><span>выпито</span></div>
+    </div>
+    <div class="hero-photo"><img src="img/boombox.webp" alt="Коробка адвент-календаря в виде красной магнитолы"></div>
+  </header>
+
+  <div class="toolbar" id="toolbar">
+    <span class="lbl">Сортировка</span>
+    <button class="btn" data-sort="n" aria-pressed="true">По порядку</button>
+    <button class="btn" data-sort="rating" aria-pressed="false">По оценке</button>
+    <button class="btn" data-hide aria-pressed="false">Только открытые</button>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>Описания — с пакетиков, ощущения — мои. ☕</footer>
+</div>
+
+<dialog id="dlg"></dialog>
+
+<script src="data.js"></script>
+<script>
+  const TOTAL = 18;
+  const drips = (window.DRIPS || []).slice();
+  const byN = new Map(drips.map(d => [d.n, d]));
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmtDate = s => s ? new Date(s + "T00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : "";
+  const pad = n => String(n).padStart(2, "0");
+
+  let sort = "n", hideClosed = false;
+
+  function vu(r) {
+    if (!r) return "";
+    let bars = "";
+    for (let i = 1; i <= 10; i++) {
+      const cls = i <= r ? "on" + (i >= 9 ? " max" : i >= 7 ? " hot" : "") : "";
+      bars += `<i class="${cls}" style="height:${6 + i * 1.6}px"></i>`;
+    }
+    return `<div class="vu" title="Оценка ${r} из 10">${bars}<b>${r}/10</b></div>`;
+  }
+  function metaLine(d) {
+    return [d.origin, d.process, d.roast].filter(Boolean).map(esc).join(" · ");
+  }
+  function chips(d) {
+    return (d.notes || []).length ? `<div class="chips">${d.notes.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : "";
+  }
+
+  function openCard(d) {
+    return `<article class="card" tabindex="0" data-n="${d.n}">
+      <div class="photo">${d.photo ? `<img loading="lazy" src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
+      <div class="body">
+        <h2>${esc(d.name || "Без названия")}</h2>
+        ${metaLine(d) ? `<div class="meta">${metaLine(d)}</div>` : ""}
+        ${chips(d)}
+        ${d.mine ? `<p class="mine">${esc(d.mine)}</p>` : ""}
+        ${vu(d.rating)}
+      </div>
+    </article>`;
+  }
+  function closedCard(n) {
+    return `<article class="card closed">
+      <div class="cassette"><div class="label">№${pad(n)}</div><div class="reels"><span></span><span></span></div></div>
+      <div class="meta">ещё не открыт</div>
+    </article>`;
+  }
+
+  function render() {
+    let items = [];
+    for (let n = 1; n <= TOTAL; n++) items.push(byN.get(n) || { n, closed: true });
+    if (hideClosed) items = items.filter(x => !x.closed);
+    if (sort === "rating") items.sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.n - b.n);
+    const grid = document.getElementById("grid");
+    grid.innerHTML = items.length ? items.map(x => x.closed ? closedCard(x.n) : openCard(x)).join("")
+                                  : `<div class="empty">Пока ни одного дрипа — завтра откроем первый.</div>`;
+  }
+
+  function header() {
+    const ticks = document.getElementById("ticks");
+    ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<span class="${byN.has(i + 1) ? "on" : ""}">${i + 1}</span>`).join("");
+    const last = Math.max(0, ...drips.map(d => d.n));
+    document.getElementById("needle").style.left = last ? `calc(${(last - 0.5) / TOTAL * 100}% - 1px)` : "0";
+    document.getElementById("count").textContent = `${drips.length}/${TOTAL}`;
+  }
+
+  const dlg = document.getElementById("dlg");
+  function show(n) {
+    const d = byN.get(n); if (!d) return;
+    dlg.innerHTML = `<button class="btn close" aria-label="Закрыть">✕</button><div class="dlg">
+      <div class="photo">${d.photo ? `<img src="${esc(d.photo)}" alt="${esc(d.name)}">` : ""}<span class="num">№${pad(d.n)}</span></div>
+      <div class="body">
+        <h2>${esc(d.name || "Без названия")}</h2>
+        <div class="meta">${[metaLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
+        ${chips(d)}
+        ${d.desc ? `<h3>С пакетика</h3><p>${esc(d.desc)}</p>` : ""}
+        ${d.mine ? `<h3>Мои ощущения</h3><p class="mine">${esc(d.mine)}</p>` : ""}
+        ${vu(d.rating)}
+      </div></div>`;
+    dlg.querySelector(".close").onclick = () => dlg.close();
+    dlg.showModal();
+  }
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+  document.getElementById("grid").addEventListener("click", e => {
+    const c = e.target.closest(".card[data-n]"); if (c) show(+c.dataset.n);
+  });
+  document.getElementById("grid").addEventListener("keydown", e => {
+    const c = e.target.closest(".card[data-n]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(+c.dataset.n); }
+  });
+  document.getElementById("toolbar").addEventListener("click", e => {
+    const b = e.target.closest(".btn"); if (!b) return;
+    if (b.dataset.sort) {
+      sort = b.dataset.sort;
+      document.querySelectorAll("[data-sort]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    } else {
+      hideClosed = !hideClosed; b.setAttribute("aria-pressed", hideClosed);
+    }
+    render();
+  });
+
+  header(); render();
+</script>
+</body>
+</html>
