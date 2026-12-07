@@ -202,8 +202,14 @@ window.DRIPS = [
     //rating: null,
     rating: 8,
     //-- Claude 05.12.2026
-    friend: "",
-    friendRating: null,
+    //++ Claude 07.12.2026 Изменено: отзыв Кати
+    //friend: "",
+    friend: "И мягкий, и какой-то глубокий, не плоский вкус — хочется распробовать.",
+    //-- Claude 07.12.2026
+    //++ Claude 07.12.2026 Изменено: оценка Кати
+    //friendRating: null,
+    friendRating: 8,
+    //-- Claude 07.12.2026
     photo: "photos/07.webp"
   },
   //-- Claude 04.12.2026
