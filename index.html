@@ -274,7 +274,11 @@
 <dialog id="lb" class="lb"></dialog>
 <!---- Claude 04.12.2026 -->
 
+<!--++ Claude 07.12.2026 Изменено: data.js грузится с меткой времени, чтобы браузер не держал старую копию 10 минут (кэш GitHub Pages)
 <script src="data.js"></script>
+-->
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
+<!---- Claude 07.12.2026 -->
 <script>
   const TOTAL = 18;
   const drips = (window.DRIPS || []).slice();
