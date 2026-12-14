@@ -55,8 +55,15 @@
   .ticks span.on { background: rgba(216,38,43,.18); color: var(--red-dark); font-weight:700; }
   .needle { position:absolute; top:0; bottom:0; width:3px; background: var(--red); left:0; transition: left .6s ease; box-shadow: 0 0 6px var(--red); }
   /*++ Claude 05.12.2026 Добавлено: две стрелки — Никита сверху (красная), Катя снизу (бирюзовая), легенда с числом попробованных */
+  /*++ Claude 14.12.2026 Изменено: три стрелки — каждая на треть высоты (Никита, Катя, Аня)
   .needle.me { bottom: 50%; }
   .needle.friend { top: 50%; background: var(--friend); box-shadow: 0 0 6px var(--friend); }
+  */
+  .needle.me { bottom: 66.67%; }
+  .needle.friend { top: 33.33%; bottom: 33.33%; background: var(--friend); box-shadow: 0 0 6px var(--friend); }
+  .needle.anya { top: 66.67%; background: var(--anya); box-shadow: 0 0 6px var(--anya); }
+  .legend .anya i { background: var(--anya); }
+  /*-- Claude 14.12.2026 */
   .needle[hidden] { display: none; }
   .legend { display:flex; gap: 14px; }
   .legend i { display:inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
@@ -122,6 +129,18 @@
   .review .vu { margin-top: 0; }
   .card .reviews { display:flex; flex-direction:column; gap: 12px; margin-top: auto; }
   /*-- Claude 04.12.2026 */
+  /*++ Claude 14.12.2026 Добавлено: Аня (фиолетовая) и переключатель «Кто смотрит» */
+  :root { --anya: #a77bf3; }
+  .review.anya .who { color: var(--anya); }
+  .review.anya .mine { border-left-color: var(--anya); }
+  .btn.who-btn[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #111; font-weight: 700; }
+  dialog.who-dlg { max-width: 420px; padding: 26px 24px 22px; text-align: center; }
+  .who-dlg h2 { margin: 0 0 6px; font-size: 22px; }
+  .who-dlg p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .who-dlg .who-list { display: grid; gap: 10px; }
+  .who-dlg .btn { font-size: 16px; padding: 11px 14px; border-left: 4px solid var(--c); }
+  .who-dlg .btn.guest { border-left-color: var(--line); color: var(--chrome); font-size: 14px; }
+  /*-- Claude 14.12.2026 */
   /*++ Claude 04.12.2026 Добавлено: шапка в стиле пачки вместо большого фото, описание в карточке, кнопка «Фото пачки» и просмотр фото */
   .pack {
     position: relative; background: #0f0f0f; padding: 46px 20px 18px;
@@ -241,7 +260,11 @@
         <div class="tuner"><div class="ticks" id="ticks"></div><div class="needle" id="needle"></div></div>
         -->
         <div class="tuner-label"><span class="legend" id="legend"></span><span>Новогодний режим</span></div>
+        <!--++ Claude 14.12.2026 Изменено: третья стрелка — Аня
         <div class="tuner"><div class="ticks" id="ticks"></div><div class="needle me" id="needle"></div><div class="needle friend" id="needle2"></div></div>
+        -->
+        <div class="tuner"><div class="ticks" id="ticks"></div><div class="needle me" id="needle"></div><div class="needle friend" id="needle2"></div><div class="needle anya" id="needle3"></div></div>
+        <!---- Claude 14.12.2026 -->
         <!---- Claude 05.12.2026 -->
       </div>
     </div>
@@ -252,6 +275,9 @@
     <div class="hero-photo"><img src="img/boombox.webp" alt="Коробка адвент-календаря в виде красной магнитолы"></div>
   </header>
 
+  <!--++ Claude 14.12.2026 Добавлено: кто смотрит — по его отзывам решаем, что замазать -->
+  <div class="toolbar" id="viewbar"></div>
+  <!---- Claude 14.12.2026 -->
   <div class="toolbar" id="toolbar">
     <span class="lbl">Сортировка</span>
     <button class="btn" data-sort="n" aria-pressed="true">По порядку</button>
@@ -273,6 +299,9 @@
 <!--++ Claude 04.12.2026 Добавлено: окно для фото пачки -->
 <dialog id="lb" class="lb"></dialog>
 <!---- Claude 04.12.2026 -->
+<!--++ Claude 14.12.2026 Добавлено: окно «Кто смотрит?» при первом заходе -->
+<dialog id="who" class="who-dlg"></dialog>
+<!---- Claude 14.12.2026 -->
 
 <!--++ Claude 07.12.2026 Изменено: data.js грузится с меткой времени, чтобы браузер не держал старую копию 10 минут (кэш GitHub Pages)
 <script src="data.js"></script>
@@ -319,17 +348,38 @@
   }
   //++ Claude 04.12.2026 Добавлено: блоки ощущений — мой и подруги, общая оценка для сортировки
   const PEOPLE = Object.assign({ me: "Я", friend: "Подруга" }, window.PEOPLE || {});
+  //++ Claude 14.12.2026 Добавлено: список людей (Никита, Катя, Аня) — поля отзыва/оценки, цвет, род для «пробовал/а»
+  const PERSONS = [
+    { key: "me",     name: PEOPLE.me,     text: "mine",   rate: "rating",       color: "var(--red)",    fem: false },
+    { key: "friend", name: PEOPLE.friend, text: "friend", rate: "friendRating", color: "var(--friend)", fem: true },
+    { key: "anya",   name: PEOPLE.anya,   text: "anya",   rate: "anyaRating",   color: "var(--anya)",   fem: true },
+  ].filter(p => p.name);
+  const has = (p, d) => Boolean(d[p.text] || d[p.rate]);
+  const ratings = d => PERSONS.map(p => d[p.rate]).filter(x => x > 0);
+  //-- Claude 14.12.2026
+  //++ Claude 14.12.2026 Изменено: блоки отзывов для всех из PERSONS, средняя — по всем оценкам
+  //function reviews(d, full) {
+  //  const one = (cls, who, text, r) => (text || r) ? `<div class="review ${cls}">
+  //      <span class="who">${esc(who)}</span>
+  //      ${text ? `<p class="mine">${esc(text)}</p>` : ""}${vu(r)}</div>` : "";
+  //  const html = one("me", PEOPLE.me, d.mine, d.rating) + one("friend", PEOPLE.friend, d.friend, d.friendRating);
+  //  return html ? (full ? html : `<div class="reviews">${html}</div>`) : "";
+  //}
+  //function score(d) {
+  //  const r = [d.rating, d.friendRating].filter(x => x > 0);
+  //  return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
+  //}
   function reviews(d, full) {
-    const one = (cls, who, text, r) => (text || r) ? `<div class="review ${cls}">
-        <span class="who">${esc(who)}</span>
-        ${text ? `<p class="mine">${esc(text)}</p>` : ""}${vu(r)}</div>` : "";
-    const html = one("me", PEOPLE.me, d.mine, d.rating) + one("friend", PEOPLE.friend, d.friend, d.friendRating);
+    const html = PERSONS.filter(p => has(p, d)).map(p => `<div class="review ${p.key}">
+        <span class="who">${esc(p.name)}</span>
+        ${d[p.text] ? `<p class="mine">${esc(d[p.text])}</p>` : ""}${vu(d[p.rate])}</div>`).join("");
     return html ? (full ? html : `<div class="reviews">${html}</div>`) : "";
   }
   function score(d) {
-    const r = [d.rating, d.friendRating].filter(x => x > 0);
+    const r = ratings(d);
     return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
   }
+  //-- Claude 14.12.2026
   //-- Claude 04.12.2026
   //++ Claude 04.12.2026 Добавлено: шапка-пачка, кнопка фото пачки
   //++ Claude 05.12.2026 Изменено: в шапке справа от обработки — средняя оценка (только когда оценили оба, иначе спойлер)
@@ -345,11 +395,19 @@
     return i > 0 ? `${esc(s.slice(0, i))}<br>${esc(s.slice(i + 1))}` : esc(s);
   }
   //-- Claude 05.12.2026
+  //++ Claude 14.12.2026 Изменено: средняя по всем, кто оценил (от двух оценок)
+  //function avgBadge(d) {
+  //  if (!(d.rating > 0 && d.friendRating > 0)) return "";
+  //  const a = (d.rating + d.friendRating) / 2;
+  //  return `<span class="avg" title="Средняя: ${esc(PEOPLE.me)} ${fmtNum(d.rating)} · ${esc(PEOPLE.friend)} ${fmtNum(d.friendRating)}" style="--c:${barColor(Math.ceil(a))}"><small>средняя</small>${fmtNum(a)}</span>`;
+  //}
   function avgBadge(d) {
-    if (!(d.rating > 0 && d.friendRating > 0)) return "";
-    const a = (d.rating + d.friendRating) / 2;
-    return `<span class="avg" title="Средняя: ${esc(PEOPLE.me)} ${fmtNum(d.rating)} · ${esc(PEOPLE.friend)} ${fmtNum(d.friendRating)}" style="--c:${barColor(Math.ceil(a))}"><small>средняя</small>${fmtNum(a)}</span>`;
+    if (ratings(d).length < 2) return "";
+    const a = score(d);
+    const title = PERSONS.filter(p => d[p.rate] > 0).map(p => `${esc(p.name)} ${fmtNum(d[p.rate])}`).join(" · ");
+    return `<span class="avg" title="Средняя: ${title}" style="--c:${barColor(Math.ceil(a))}"><small>средняя</small>${fmtNum(a)}</span>`;
   }
+  //-- Claude 14.12.2026
   function pack(d) {
     return `<div class="pack"><span class="num">№${pad(d.n)}</span>
       ${d.score ? `<span class="score">${esc(d.score)}</span>` : ""}
@@ -388,7 +446,10 @@
     //  ${pack(d)}
     //  <div class="body"> …meta, chips, desc, reviews, photoBtn… </div>
     //</article>`;
-    const who = spoilerWho(d), wait = `${esc(who)} ещё не пробовал${who === PEOPLE.friend ? "а" : ""}`;
+    //++ Claude 14.12.2026 Изменено: подпись замазки — от того, кто смотрит; в заголовке отзыва — все, кто уже написал
+    //const who = spoilerWho(d), wait = `${esc(who)} ещё не пробовал${who === PEOPLE.friend ? "а" : ""}`;
+    const who = viewerPerson(), wait = who ? `${esc(who.name)} ещё не пробовал${who.fem ? "а" : ""}` : "Выбери сверху, кто смотрит";
+    //-- Claude 14.12.2026
     const infoHidden = isHidden(d, "info"), revHidden = isHidden(d, "rev");
     const cover = (zone, title) => `<div class="spoiler-cover" data-reveal="${zone}"><b>🤫 ${title}</b><span>${wait} · нажми, чтобы открыть</span></div>`;
     const rev = reviews(d, false);
@@ -404,7 +465,9 @@
         </div>
       </div>
       ${rev ? `<div class="zone rev${revHidden ? " hidden" : ""}">
-        ${revHidden ? cover("rev", `Отзыв: ${esc(hasMine(d) ? PEOPLE.me : PEOPLE.friend)}`) : ""}
+        ${/* ++ Claude 14.12.2026 Изменено: было `Отзыв: ${esc(hasMine(d) ? PEOPLE.me : PEOPLE.friend)}` */ ""}
+        ${revHidden ? cover("rev", `${PERSONS.filter(p => has(p, d)).length > 1 ? "Отзывы" : "Отзыв"}: ${PERSONS.filter(p => has(p, d)).map(p => esc(p.name)).join(", ")}`) : ""}
+        ${/* -- Claude 14.12.2026 */ ""}
         <div class="body">${rev}</div>
       </div>` : ""}
     </article>`;
@@ -422,7 +485,18 @@
   //  card.classList.remove("spoiler");
   //  card.querySelector(".spoiler-cover")?.remove();
   //}
-  function isSpoiler(d) { return hasMine(d) !== hasFriend(d); }
+  //++ Claude 14.12.2026 Изменено: замазываем то, что ещё не пробовал выбранный зритель; «Все» — без спойлеров
+  //function isSpoiler(d) { return hasMine(d) !== hasFriend(d); }
+  const VIEW_KEY = "advent-viewer";
+  let viewer = localStorage.getItem(VIEW_KEY) || "";
+  const viewerPerson = () => PERSONS.find(p => p.key === viewer);
+  function isSpoiler(d) {
+    const v = viewerPerson();
+    if (viewer === "all") return false;
+    if (!v) return true;              // ещё не выбрали, кто смотрит — ничего не показываем
+    return !has(v, d);
+  }
+  //-- Claude 14.12.2026
   function isHidden(d, zone) { return isSpoiler(d) && !revealed.has(d.n + ":" + zone); }
   function reveal(cover) {
     const card = cover.closest(".card[data-n]"), zone = cover.closest(".zone");
@@ -465,11 +539,19 @@
       el.style.left = m ? `calc(${(m - 0.5) / TOTAL * 100}% - 1px)` : "0";
       el.title = m ? `До №${m}` : "";
     };
-    const mineList = drips.filter(hasMine), friendList = drips.filter(hasFriend);
-    place("needle", mineList);
-    place("needle2", friendList);
-    document.getElementById("legend").innerHTML =
-      `<span class="me"><i></i>${esc(PEOPLE.me)} <b>${mineList.length}</b></span><span class="friend"><i></i>${esc(PEOPLE.friend)} <b>${friendList.length}</b></span>`;
+    //++ Claude 14.12.2026 Изменено: стрелка и пункт легенды на каждого (needle, needle2, needle3)
+    //const mineList = drips.filter(hasMine), friendList = drips.filter(hasFriend);
+    //place("needle", mineList);
+    //place("needle2", friendList);
+    //document.getElementById("legend").innerHTML =
+    //  `<span class="me"><i></i>${esc(PEOPLE.me)} <b>${mineList.length}</b></span><span class="friend"><i></i>${esc(PEOPLE.friend)} <b>${friendList.length}</b></span>`;
+    const ids = { me: "needle", friend: "needle2", anya: "needle3" };
+    document.getElementById("legend").innerHTML = PERSONS.map(p => {
+      const list = drips.filter(d => has(p, d));
+      place(ids[p.key], list);
+      return `<span class="${p.key}"><i></i>${esc(p.name)} <b>${list.length}</b></span>`;
+    }).join("");
+    //-- Claude 14.12.2026
     //-- Claude 05.12.2026
     document.getElementById("count").textContent = `${drips.length}/${TOTAL}`;
   }
@@ -491,7 +573,9 @@
         <div class="meta">${[originLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
         ${chips(d)}
         ${d.desc ? `<h3>С пакетика</h3><p class="desc">${esc(d.desc)}</p>` : ""}
-        ${(d.mine || d.rating || d.friend || d.friendRating) ? `<h3>Ощущения</h3>${reviews(d, true)}` : ""}
+        ${/* ++ Claude 14.12.2026 Изменено: было (d.mine || d.rating || d.friend || d.friendRating) — теперь любой из троих */ ""}
+        ${PERSONS.some(p => has(p, d)) ? `<h3>Ощущения</h3>${reviews(d, true)}` : ""}
+        ${/* -- Claude 14.12.2026 */ ""}
         ${photoBtn(d)}
       </div></div>`;
     //-- Claude 04.12.2026
@@ -556,7 +640,40 @@
     render();
   });
 
+  //++ Claude 14.12.2026 Добавлено: «Кто смотрит» — кнопки над сортировкой и окно при первом заходе; выбор помним в браузере
+  function viewbar() {
+    const btn = (key, name, color) => `<button class="btn who-btn" data-viewer="${key}" style="--c:${color}" aria-pressed="${viewer === key}">${esc(name)}</button>`;
+    document.getElementById("viewbar").innerHTML = `<span class="lbl">Кто смотрит</span>`
+      + PERSONS.map(p => btn(p.key, p.name, p.color)).join("") + btn("all", "Все (без спойлеров)", "var(--chrome)");
+  }
+  function setViewer(key) {
+    viewer = key;
+    localStorage.setItem(VIEW_KEY, key);
+    revealed.clear();
+    viewbar(); render();
+  }
+  document.getElementById("viewbar").addEventListener("click", e => {
+    const b = e.target.closest("[data-viewer]"); if (b) setViewer(b.dataset.viewer);
+  });
+  const whoDlg = document.getElementById("who");
+  function askViewer() {
+    whoDlg.innerHTML = `<h2>Кто смотрит?</h2><p>Замажу сорта, которые ты ещё не пробовал(а), чтобы не было спойлеров. Поменять можно сверху.</p>
+      <div class="who-list">${PERSONS.map(p => `<button class="btn" data-viewer="${p.key}" style="--c:${p.color}">${esc(p.name)}</button>`).join("")}
+      <button class="btn guest" data-viewer="all">Я просто посмотреть — показать всё</button></div>`;
+    whoDlg.showModal();
+  }
+  whoDlg.addEventListener("cancel", e => e.preventDefault()); // без выбора не закрываем
+  whoDlg.addEventListener("click", e => {
+    const b = e.target.closest("[data-viewer]"); if (!b) return;
+    whoDlg.close(); setViewer(b.dataset.viewer);
+  });
+  viewbar();
+  //-- Claude 14.12.2026
+
   header(); render();
+  //++ Claude 14.12.2026 Добавлено: первый заход — спрашиваем, кто смотрит
+  if (!viewer) askViewer();
+  //-- Claude 14.12.2026
 </script>
 </body>
 </html>
