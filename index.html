@@ -150,6 +150,13 @@
   }
   .btn:hover { border-color: var(--glow); box-shadow: 0 0 14px -2px color-mix(in srgb, var(--glow) 60%, transparent); }
   /*-- Claude 15.12.2026 */
+  /*++ Claude 15.12.2026 Добавлено: новогодняя гирлянда на фоне — размытые мерцающие огоньки, в том числе наших цветов; варианты A, B, D, E (провода с лампочками) примерили и убрали */
+  .wrap { position: relative; z-index: 1; }
+  #garland-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bokeh { position: absolute; border-radius: 50%; animation: bk var(--t) ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes bk { 0%, 100% { opacity: .08; transform: scale(.85); } 50% { opacity: .55; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .bokeh { animation: none; } }
+  /*-- Claude 15.12.2026 */
   /*++ Claude 04.12.2026 Добавлено: шапка в стиле пачки вместо большого фото, описание в карточке, кнопка «Фото пачки» и просмотр фото */
   .pack {
     position: relative; background: #0f0f0f; padding: 46px 20px 18px;
@@ -689,6 +696,18 @@
   //-- Claude 14.12.2026
   //++ Claude 15.12.2026 Добавлено: свечение сразу в цвет выбранного зрителя
   applyGlow();
+  //-- Claude 15.12.2026
+  //++ Claude 15.12.2026 Добавлено: гирлянда-огоньки на фоне (классические цвета + Никита, Катя, Аня); варианты A, B, D, E убраны после примерки
+  const BULBS = ["#d8262b", "#ffd60a", "#3fb6a8", "#34c759", "#a77bf3", "#2f8cff", "#ff9f0a"];
+  function garlandBokeh() {
+    let h = "";
+    for (let i = 0; i < 46; i++) {
+      const sz = 8 + (i * 7919 % 26), c = BULBS[i % BULBS.length];
+      h += `<span class="bokeh" style="left:${(i * 37.3) % 100}%;top:${(i * 61.7) % 100}%;width:${sz}px;height:${sz}px;background:${c};filter:blur(${2 + i % 5}px);box-shadow:0 0 ${sz}px ${c};--t:${3 + i % 5}s;--d:${(i * 0.53) % 4}s"></span>`;
+    }
+    return `<div id="garland-bg">${h}</div>`;
+  }
+  document.body.insertAdjacentHTML("afterbegin", garlandBokeh());
   //-- Claude 15.12.2026
 
   header(); render();
