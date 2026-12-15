@@ -141,6 +141,15 @@
   .who-dlg .btn { font-size: 16px; padding: 11px 14px; border-left: 4px solid var(--c); }
   .who-dlg .btn.guest { border-left-color: var(--line); color: var(--chrome); font-size: 14px; }
   /*-- Claude 14.12.2026 */
+  /*++ Claude 15.12.2026 Добавлено: свечение при наведении в цвет того, кто смотрит (--glow) — выбран вариант «мягкий ореол»; варианты B–D (неон, подсветка снизу, бегущая обводка) примерили и убрали */
+  body { --glow: var(--red); }
+  .card, .btn { transition: transform .15s ease, border-color .2s, box-shadow .25s ease; }
+  .card[data-n]:hover, .card[data-n]:focus-visible {
+    border-color: var(--glow);
+    box-shadow: 0 0 0 1px var(--glow), 0 0 28px -2px color-mix(in srgb, var(--glow) 55%, transparent);
+  }
+  .btn:hover { border-color: var(--glow); box-shadow: 0 0 14px -2px color-mix(in srgb, var(--glow) 60%, transparent); }
+  /*-- Claude 15.12.2026 */
   /*++ Claude 04.12.2026 Добавлено: шапка в стиле пачки вместо большого фото, описание в карточке, кнопка «Фото пачки» и просмотр фото */
   .pack {
     position: relative; background: #0f0f0f; padding: 46px 20px 18px;
@@ -646,10 +655,19 @@
     document.getElementById("viewbar").innerHTML = `<span class="lbl">Кто смотрит</span>`
       + PERSONS.map(p => btn(p.key, p.name, p.color)).join("") + btn("all", "Все (без спойлеров)", "var(--chrome)");
   }
+  //++ Claude 15.12.2026 Добавлено: цвет свечения = цвет того, кто смотрит
+  function applyGlow() {
+    const p = viewerPerson();
+    document.body.style.setProperty("--glow", p ? p.color : "var(--red)");
+  }
+  //-- Claude 15.12.2026
   function setViewer(key) {
     viewer = key;
     localStorage.setItem(VIEW_KEY, key);
     revealed.clear();
+    //++ Claude 15.12.2026 Добавлено: свечение перекрашивается под зрителя
+    applyGlow();
+    //-- Claude 15.12.2026
     viewbar(); render();
   }
   document.getElementById("viewbar").addEventListener("click", e => {
@@ -669,6 +687,9 @@
   });
   viewbar();
   //-- Claude 14.12.2026
+  //++ Claude 15.12.2026 Добавлено: свечение сразу в цвет выбранного зрителя
+  applyGlow();
+  //-- Claude 15.12.2026
 
   header(); render();
   //++ Claude 14.12.2026 Добавлено: первый заход — спрашиваем, кто смотрит
