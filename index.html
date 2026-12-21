@@ -120,6 +120,17 @@
   .vu i.on.hot { background: #f0c23a; }
   .vu i.on.max { background: var(--red); }
   .vu b { margin-left: 8px; font-size: 13px; color: var(--chrome); align-self:center; }
+  /*++ Claude 21.12.2026 Добавлено: шуточная оценка «персик из десяти» — десять персиков вместо делений, последний самый сочный */
+  .peaches { display:flex; flex-wrap:wrap; align-items:flex-end; gap: 2px; }
+  .peaches i { font-style:normal; line-height:1; transform-origin: 50% 100%; animation: peach 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * .12s); }
+  .peaches i.top { position:relative; filter: drop-shadow(0 0 7px #ff9d6e); }
+  .peaches i.top::after { content:"💧"; position:absolute; left: 60%; top: 70%; font-size: 9px; opacity:0; animation: juice 2.4s ease-in infinite; }
+  .peaches b { margin-left: 8px; font-size: 15px; color: #ffb38a; white-space:nowrap; align-self:center; }
+  .peaches small { flex-basis:100%; margin-top: 4px; font-size: 12px; font-weight:700; color: #ffb38a; }
+  @keyframes peach { 0%, 30%, 100% { transform:none; } 10% { transform: translateY(-4px) rotate(-8deg); } 20% { transform: scale(1.12, .9); } }
+  @keyframes juice { 0%, 45% { opacity:0; transform:none; } 55% { opacity:1; } 100% { opacity:0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .peaches i, .peaches i.top::after { animation:none; } }
+  /*-- Claude 21.12.2026 */
   /*++ Claude 04.12.2026 Добавлено: два блока ощущений (мои и подруги), у подруги свой цвет */
   :root { --friend: #3fb6a8; }
   .review { display:flex; flex-direction:column; gap: 6px; }
@@ -346,8 +357,17 @@
   //}
   const fmtNum = x => String(Math.round(x * 100) / 100).replace(".", ",");
   const barColor = i => i >= 9 ? "var(--red)" : i >= 7 ? "#f0c23a" : "#6fcf5b";
+  //++ Claude 21.12.2026 Добавлено: оценка «🍑» — персик из десяти, растущий ряд персиков вместо шкалы
+  function peaches() {
+    const row = Array.from({ length: 10 }, (_, k) => `<i class="${k === 9 ? "top" : ""}" style="--i:${k};font-size:${8 + k * 1.6}px" aria-hidden="true">🍑</i>`).join("");
+    return `<div class="peaches" title="Оценка: персик из десяти">${row}<b>🍑/10</b><small>самый сочный персик из десяти</small></div>`;
+  }
+  //-- Claude 21.12.2026
   function vu(r) {
     if (!r) return "";
+    //++ Claude 21.12.2026 Добавлено: шуточная оценка вместо числа
+    if (r === "🍑") return peaches();
+    //-- Claude 21.12.2026
     let bars = "";
     for (let i = 1; i <= 10; i++) {
       const fill = Math.max(0, Math.min(1, r - (i - 1)));
