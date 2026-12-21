@@ -59,6 +59,7 @@
   .ms em:first-of-type { left: 2px; }
   .ms em:last-of-type:not(:first-of-type) { left: 16px; }
   @media (max-width: 1000px) { .ms em:last-of-type:not(:first-of-type) { display:none; } }
+  /*++ Claude 21.12.2026 Изменено: вариант A «Пастель» — приглушённые фоны и значки без анимации (яркий выбивался из шкалы)
   .ticks span.ms6 { background: linear-gradient(180deg, #7cc4ee, #e4f5ff 75%, #fff); color: #0d4a75; }
   .ms6::before { content:""; position:absolute; z-index:-1; inset: -17px 0 0; background: radial-gradient(circle, #fff 1.2px, transparent 1.7px) 0 0/13px 17px, radial-gradient(circle, #fff .9px, transparent 1.4px) 6px 8px/11px 17px; animation: ms-snow 3s linear infinite; }
   .ticks span.ms12 { background: linear-gradient(180deg, #ffd27a, #ff9a3d); color: #7a2b00; }
@@ -71,6 +72,11 @@
   @keyframes ms-hop { 0%, 40%, 100% { transform:none; } 15% { transform: translateY(-3px) rotate(-10deg); } 28% { transform: rotate(8deg); } }
   @keyframes ms-blink { 50% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) { .ms6::before, .ms12 em, .ms18 .lights i { animation:none; } }
+  */
+  .ticks span.ms6 { background: #dfe3ea; }
+  .ticks span.ms12 { background: #f3d3b4; }
+  .ticks span.ms18 { background: #cfdcc8; }
+  .ms em { filter: saturate(.65); opacity: .85; }
   /*-- Claude 21.12.2026 */
   .needle { position:absolute; top:0; bottom:0; width:3px; background: var(--red); left:0; transition: left .6s ease; box-shadow: 0 0 6px var(--red); }
   /*++ Claude 05.12.2026 Добавлено: две стрелки — Никита сверху (красная), Катя снизу (бирюзовая), легенда с числом попробованных */
@@ -305,8 +311,10 @@
     .ms em { font-size: 9px; }
     .needle { width: 3px; margin-left: calc(100% / 36 - 5px); }
     .ms em:first-of-type { left: 0; }
+    /*++ Claude 21.12.2026 Удалено: лампочек в «Пастели» нет
     .ms18 .lights i { width: 3px; height: 3px; }
     .ms18 .lights i:nth-child(even) { display:none; }
+    */
     /*-- Claude 21.12.2026 */
   }
   footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align:center; }
@@ -613,11 +621,13 @@
     const ticks = document.getElementById("ticks");
     //++ Claude 21.12.2026 Изменено: дрипы 6, 12, 18 — рубежи со своим оформлением (когда выпиты)
     //ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<span class="${byN.has(i + 1) ? "on" : ""}">${i + 1}</span>`).join("");
-    const lights = ["#ff3b30", "#ffd60a", "#3fb6a8", "#a77bf3", "#2f8cff", "#ff9f0a"].map((c, i) => `<i style="--c:${c};--i:${i}"></i>`).join("");
+    //++ Claude 21.12.2026 Удалено: лампочки в клетке 18 — в «Пастели» их нет
+    //const lights = ["#ff3b30", "#ffd60a", "#3fb6a8", "#a77bf3", "#2f8cff", "#ff9f0a"].map((c, i) => `<i style="--c:${c};--i:${i}"></i>`).join("");
+    //-- Claude 21.12.2026
     const MILESTONES = {
       6:  { title: "Рубеж 6 — первый снег", art: "<em>❄️</em><em>⛄</em>" },
       12: { title: "Рубеж 12 — мандарины и подарки", art: "<em>🍊</em><em>🎁</em>" },
-      18: { title: "Рубеж 18 — с Новым годом!", art: `<b class="lights">${lights}</b><em>🎄</em><em>🎄</em>` },
+      18: { title: "Рубеж 18 — с Новым годом!", art: "<em>🎄</em><em>🎄</em>" },
     };
     ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => {
       const n = i + 1, on = byN.has(n), m = on && MILESTONES[n];
