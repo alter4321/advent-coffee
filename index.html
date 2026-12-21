@@ -182,6 +182,10 @@
     display:flex; align-items:center; justify-content:center;
   }
   .pack .num { position:absolute; }
+  /*++ Claude 21.12.2026 Добавлено: день адвента рядом с номером и на замазке */
+  .adv { position:absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); font-style:normal; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--chrome); white-space:nowrap; }
+  .spoiler-cover .adv-cover { font-size: 12px; font-weight: 700; color: var(--chrome); }
+  /*-- Claude 21.12.2026 */
   /*++ Claude 05.12.2026 Добавлено: средняя оценка в шапке карточки */
   /*++ Claude 05.12.2026 Изменено: шапки одной высоты (название всегда в две строки, как на пачке), название не залезает под кружок 85+
   .pack-row { display:flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
@@ -342,6 +346,9 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmtDate = s => s ? new Date(s + "T00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : "";
   const pad = n => String(n).padStart(2, "0");
+  //++ Claude 21.12.2026 Добавлено: день адвента по номеру — №1 = 15 декабря, №18 = 1 января
+  const advDate = n => new Date(2026, 11, 14 + n).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  //-- Claude 21.12.2026
 
   let sort = "n", hideClosed = false;
 
@@ -445,7 +452,10 @@
   }
   //-- Claude 14.12.2026
   function pack(d) {
-    return `<div class="pack"><span class="num">№${pad(d.n)}</span>
+    //++ Claude 21.12.2026 Изменено: рядом с номером — день адвента
+    //return `<div class="pack"><span class="num">№${pad(d.n)}</span>
+    return `<div class="pack"><span class="num">№${pad(d.n)}<em class="adv" title="День адвента">${advDate(d.n)}</em></span>
+    ${/* -- Claude 21.12.2026 */ ""}
       ${d.score ? `<span class="score">${esc(d.score)}</span>` : ""}
       <h2 class="pname">${packName(d.name)}</h2>
       <div class="pack-row">${d.process ? `<div class="proc">${esc(d.process)}</div>` : "<span></span>"}${avgBadge(d)}</div></div>`;
@@ -487,7 +497,10 @@
     const who = viewerPerson(), wait = who ? `${esc(who.name)} ещё не пробовал${who.fem ? "а" : ""}` : "Выбери сверху, кто смотрит";
     //-- Claude 14.12.2026
     const infoHidden = isHidden(d, "info"), revHidden = isHidden(d, "rev");
-    const cover = (zone, title) => `<div class="spoiler-cover" data-reveal="${zone}"><b>🤫 ${title}</b><span>${wait} · нажми, чтобы открыть</span></div>`;
+    //++ Claude 21.12.2026 Изменено: на замазке сорта — номер и день адвента (это не спойлер)
+    //const cover = (zone, title) => `<div class="spoiler-cover" data-reveal="${zone}"><b>🤫 ${title}</b><span>${wait} · нажми, чтобы открыть</span></div>`;
+    const cover = (zone, title) => `<div class="spoiler-cover" data-reveal="${zone}">${zone === "info" ? `<span class="adv-cover">№${pad(d.n)} · ${advDate(d.n)}</span>` : ""}<b>🤫 ${title}</b><span>${wait} · нажми, чтобы открыть</span></div>`;
+    //-- Claude 21.12.2026
     const rev = reviews(d, false);
     return `<article class="card" tabindex="0" data-n="${d.n}">
       <div class="zone info${infoHidden ? " hidden" : ""}">
@@ -606,7 +619,9 @@
     dlg.innerHTML = `<button class="btn close" aria-label="Закрыть">✕</button><div class="dlg single">
       ${pack(d)}
       <div class="body">
-        <div class="meta">${[originLine(d), fmtDate(d.date)].filter(Boolean).join(" · ")}</div>
+        ${/* ++ Claude 21.12.2026 Изменено: было fmtDate(d.date) — подписали «выпит», чтобы не путать с днём адвента */ ""}
+        <div class="meta">${[originLine(d), d.date ? "выпит " + fmtDate(d.date) : ""].filter(Boolean).join(" · ")}</div>
+        ${/* -- Claude 21.12.2026 */ ""}
         ${chips(d)}
         ${d.desc ? `<h3>С пакетика</h3><p class="desc">${esc(d.desc)}</p>` : ""}
         ${/* ++ Claude 14.12.2026 Изменено: было (d.mine || d.rating || d.friend || d.friendRating) — теперь любой из троих */ ""}
