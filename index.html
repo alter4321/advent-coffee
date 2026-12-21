@@ -53,6 +53,25 @@
   .ticks span { border-right: 1px solid rgba(0,0,0,.25); font-size: 10px; color:#333; text-align:center; padding-top: 2px; }
   .ticks span:last-child { border-right: 0; }
   .ticks span.on { background: rgba(216,38,43,.18); color: var(--red-dark); font-weight:700; }
+  /*++ Claude 21.12.2026 Добавлено: рубежи в шкале — 6 (первый снег), 12 (мандарины и подарки), 18 (ёлки с гирляндой) */
+  .ticks span.ms { position:relative; overflow:hidden; isolation:isolate; }
+  .ms em { position:absolute; bottom: 2px; font-style:normal; font-size: 13px; line-height:1; }
+  .ms em:first-of-type { left: 2px; }
+  .ms em:last-of-type:not(:first-of-type) { left: 16px; }
+  @media (max-width: 1000px) { .ms em:last-of-type:not(:first-of-type) { display:none; } }
+  .ticks span.ms6 { background: linear-gradient(180deg, #7cc4ee, #e4f5ff 75%, #fff); color: #0d4a75; }
+  .ms6::before { content:""; position:absolute; z-index:-1; inset: -17px 0 0; background: radial-gradient(circle, #fff 1.2px, transparent 1.7px) 0 0/13px 17px, radial-gradient(circle, #fff .9px, transparent 1.4px) 6px 8px/11px 17px; animation: ms-snow 3s linear infinite; }
+  .ticks span.ms12 { background: linear-gradient(180deg, #ffd27a, #ff9a3d); color: #7a2b00; }
+  .ms12 em { animation: ms-hop 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .ms12 em:last-of-type { animation-delay: .5s; }
+  .ticks span.ms18 { background: radial-gradient(circle at 50% 110%, #2f8f55, #0c3a24 75%); color: #ffd60a; padding-top: 6px; box-shadow: inset 0 0 0 1px #ffd60a; }
+  .ms18 .lights { position:absolute; left: 2px; right: 2px; top: 2px; display:flex; justify-content: space-between; }
+  .ms18 .lights i { width: 4px; height: 4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 5px var(--c); animation: ms-blink 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * .23s); }
+  @keyframes ms-snow { to { transform: translateY(17px); } }
+  @keyframes ms-hop { 0%, 40%, 100% { transform:none; } 15% { transform: translateY(-3px) rotate(-10deg); } 28% { transform: rotate(8deg); } }
+  @keyframes ms-blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .ms6::before, .ms12 em, .ms18 .lights i { animation:none; } }
+  /*-- Claude 21.12.2026 */
   .needle { position:absolute; top:0; bottom:0; width:3px; background: var(--red); left:0; transition: left .6s ease; box-shadow: 0 0 6px var(--red); }
   /*++ Claude 05.12.2026 Добавлено: две стрелки — Никита сверху (красная), Катя снизу (бирюзовая), легенда с числом попробованных */
   /*++ Claude 14.12.2026 Изменено: три стрелки — каждая на треть высоты (Никита, Катя, Аня)
@@ -65,6 +84,13 @@
   .legend .anya i { background: var(--anya); }
   /*-- Claude 14.12.2026 */
   .needle[hidden] { display: none; }
+  /*++ Claude 21.12.2026 Добавлено: отметки читаются на любом фоне — белая обводка с тёмной тенью, номер дня слева, отметки у правого края клетки (не закрывают номер и картинки) */
+  .needle { width: 4px; margin-left: calc(100% / 36 - 7px); border-radius: 2px; box-shadow: 0 0 0 1.5px #fff, 0 0 4px 2px rgba(0,0,0,.55) !important; z-index: 2; }
+  .needle.me { top: 2px; bottom: 69%; }
+  .needle.friend { top: 36%; bottom: 36%; }
+  .needle.anya { top: 69%; bottom: 2px; }
+  .ticks span { text-align: left; padding-left: 3px; }
+  /*-- Claude 21.12.2026 */
   .legend { display:flex; gap: 14px; }
   .legend i { display:inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
   .legend .me i { background: var(--red); }
@@ -275,6 +301,13 @@
     .deck-top { grid-template-columns: 1fr; }
     .brand { justify-self: start; }
     .ticks span { font-size: 0; }
+    /*++ Claude 21.12.2026 Добавлено: на телефоне клетка узкая — в рубеже один значок вместо двух */
+    .ms em { font-size: 9px; }
+    .needle { width: 3px; margin-left: calc(100% / 36 - 5px); }
+    .ms em:first-of-type { left: 0; }
+    .ms18 .lights i { width: 3px; height: 3px; }
+    .ms18 .lights i:nth-child(even) { display:none; }
+    /*-- Claude 21.12.2026 */
   }
   footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align:center; }
   .empty { color: var(--muted); padding: 30px 0; text-align:center; grid-column: 1/-1; }
@@ -578,7 +611,19 @@
 
   function header() {
     const ticks = document.getElementById("ticks");
-    ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<span class="${byN.has(i + 1) ? "on" : ""}">${i + 1}</span>`).join("");
+    //++ Claude 21.12.2026 Изменено: дрипы 6, 12, 18 — рубежи со своим оформлением (когда выпиты)
+    //ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<span class="${byN.has(i + 1) ? "on" : ""}">${i + 1}</span>`).join("");
+    const lights = ["#ff3b30", "#ffd60a", "#3fb6a8", "#a77bf3", "#2f8cff", "#ff9f0a"].map((c, i) => `<i style="--c:${c};--i:${i}"></i>`).join("");
+    const MILESTONES = {
+      6:  { title: "Рубеж 6 — первый снег", art: "<em>❄️</em><em>⛄</em>" },
+      12: { title: "Рубеж 12 — мандарины и подарки", art: "<em>🍊</em><em>🎁</em>" },
+      18: { title: "Рубеж 18 — с Новым годом!", art: `<b class="lights">${lights}</b><em>🎄</em><em>🎄</em>` },
+    };
+    ticks.innerHTML = Array.from({ length: TOTAL }, (_, i) => {
+      const n = i + 1, on = byN.has(n), m = on && MILESTONES[n];
+      return `<span class="${on ? "on" : ""}${m ? ` ms ms${n}` : ""}"${m ? ` title="${m.title}"` : ""}>${n}${m ? m.art : ""}</span>`;
+    }).join("");
+    //-- Claude 21.12.2026
     const last = Math.max(0, ...drips.map(d => d.n));
     //++ Claude 05.12.2026 Изменено: стрелки по последнему дрипу, который попробовал каждый (Никита / Катя)
     //document.getElementById("needle").style.left = last ? `calc(${(last - 0.5) / TOTAL * 100}% - 1px)` : "0";
